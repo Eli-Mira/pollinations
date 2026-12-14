@@ -7494,11 +7494,9 @@ fixtureTest.each(["image", "speech"] as const)(
         const receipts = events.filter(
             (event) => event.eventType === "safety.scan",
         );
-        expect(receipts).toHaveLength(1);
-        expect(receipts[0]).toMatchObject({
-            userId: caller.userId,
-            totalPrice: 0.0001,
-        });
+        expect(receipts).toMatchObject([
+            { userId: caller.userId, totalPrice: 0.0001 },
+        ]);
         const generation = events.filter(
             (event) =>
                 event.resolvedModelRequested === model && event.isBilledUsage,

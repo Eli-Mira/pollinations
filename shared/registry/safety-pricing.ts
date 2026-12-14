@@ -68,9 +68,6 @@ export function pricePublisherScan(
         if (!policy.features.some((feature) => features.includes(feature)))
             continue;
         const id = `safety.${policy.id}.v1`;
-        const reported = usage ? (usage[policy.id] ?? 0) : limit;
-        const count =
-            Number.isSafeInteger(reported) && reported > 0 ? reported : 0;
         rates.push(
             publicPriceInfo({
                 id,
@@ -86,12 +83,12 @@ export function pricePublisherScan(
                 },
             }),
         );
-        if (count) {
-            units[id] = count;
-            costs[id] = roundPollenLedgerAmount(count * policy.rate);
-            cost += costs[id];
-            total += Math.min(count, limit) * policy.rate;
-        }
+        const count = usage ? (usage[policy.id] ?? 0) : limit;
+        if (!Number.isSafeInteger(count) || count <= 0) continue;
+        units[id] = count;
+        costs[id] = roundPollenLedgerAmount(count * policy.rate);
+        cost += costs[id];
+        total += Math.min(count, limit) * policy.rate;
     }
     return {
         rates,
