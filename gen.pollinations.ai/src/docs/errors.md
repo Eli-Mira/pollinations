@@ -64,7 +64,7 @@ For non-streaming Gemini 3.8 Flash requests with an image in the last user messa
 
 If your client or proxy times out, send the exact same request again. Keep the endpoint, body, query parameters, and seed unchanged.
 
-The generation continues after the connection closes. The retry waits for the generation already in progress or receives the completed cached result, instead of starting another generation. Only the generation is billed; retries and cache hits are not. A retry can pay its prompt safety checks again; a fully reused check costs nothing.
+The generation continues after the connection closes. The retry waits for the generation already in progress or receives the completed cached result, instead of starting another generation. The generation is billed once; retries and cache hits don't pay for it again. They can pay their prompt safety checks again; a fully reused check costs nothing.
 
 This applies to cache-backed, non-streaming text, embedding, image, video, 3D, audio, and transcription requests, including the OpenAI-compatible endpoints. Streaming text and uncached endpoints run independently.
 

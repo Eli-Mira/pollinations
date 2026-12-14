@@ -178,9 +178,7 @@ export async function printEstimate(modelName: string, req: MediaRequest) {
 
     const notes = ["The final charge uses the usage the provider reports."];
     if (unpriced.length)
-        notes.unshift(
-            `Billed by usage known only after generation (${unpriced.join(", ")}).`,
-        );
+        notes.unshift(`Not included in the estimate (${unpriced.join(", ")}).`);
     if (!lines.length && !unpriced.length)
         notes.unshift("This model lists no price.");
     if (model?.pricing_variants?.length)
