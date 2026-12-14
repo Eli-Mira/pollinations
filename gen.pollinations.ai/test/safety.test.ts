@@ -4,13 +4,14 @@ import {
 } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { getUserBalance } from "@shared/billing/balance.ts";
+import { INTERNAL_AUTOMATION_USER_ID } from "@shared/billing/internal-automation.ts";
 import {
     communityEndpointPrices,
     communityModelDefinition,
     type ProxyCommunityEndpointRuntime,
 } from "@shared/community-endpoints.ts";
 import { handleError } from "@shared/error.ts";
-import { pricePublisherScan } from "@shared/registry/safety-pricing.ts";
+import { priceSafetyScan } from "@shared/registry/safety-pricing.ts";
 import type { CreateChatCompletionRequest } from "@shared/schemas/openai.ts";
 import {
     parseSafeFeatures,
@@ -33,7 +34,10 @@ import {
     vi,
 } from "vitest";
 import type { Env } from "@/env.ts";
-import { authFromSnapshot } from "@/middleware/auth.ts";
+import {
+    authFromSnapshot,
+    type GenerationAuthSnapshot,
+} from "@/middleware/auth.ts";
 import { prepareGenerationRequest } from "@/middleware/generation-cache.ts";
 import type { LoggerVariables } from "@/middleware/logger.ts";
 import { imageCache, imageExecutionCache } from "@/middleware/media-cache.ts";
@@ -91,6 +95,8 @@ function safetyApp(
         .use("*", async (c, next) => {
             c.set("log", testLog);
             c.set("requestId", "test-request");
+            // These tests cover scanning; the scan fee tests use a funded payer.
+            c.set("safetyScanSettled", true);
             if (userId) {
                 c.set("auth", {
                     user: { id: userId },
@@ -193,26 +199,54 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
         vi.unstubAllGlobals();
     });
 
-    // A community model whose publisher requires `features`, called by a funded payer.
-    async function publisherScanApp(
+    // A community model whose publisher requires `features`, or an official
+    // model when `official` is set, called by a payer with `balance`. `legacy`
+    // calls the Legacy Image API's model with its key.
+    async function scanApp(
         features: SafetyFeature[],
-        bindings: Partial<CloudflareBindings> = {},
+        {
+            bindings = {},
+            official = false,
+            balance = 1,
+            legacy = false,
+        }: {
+            bindings?: Partial<CloudflareBindings>;
+            official?: boolean;
+            balance?: number;
+            legacy?: boolean;
+        } = {},
     ) {
-        const payer = await createTestUser({ packBalance: 1 });
+        const payer = await createTestUser({
+            packBalance: balance,
+            ...(legacy && { id: INTERNAL_AUTOMATION_USER_ID }),
+        });
         const owner = await createTestUser({ packBalance: 1 });
         const app = new Hono<Env>()
-            .use("*", authFromSnapshot({ user: { id: payer, tier: "seed" } }))
+            .use(
+                "*",
+                authFromSnapshot({
+                    user: { id: payer, tier: "seed" },
+                    ...(legacy && {
+                        apiKey: {
+                            id: "lIa3Q9Wdq2jAw1mkdI38g5zpsaZr45qz",
+                        } as GenerationAuthSnapshot["apiKey"],
+                    }),
+                }),
+            )
             .use("*", async (c, next) => {
                 c.set("requestId", crypto.randomUUID());
                 c.set("log", testLog);
+                const model = legacy ? "lykon/dreamshaper-8-lcm" : "test/safe";
                 c.set("model", {
-                    resolved: "test/safe",
-                    requested: "test/safe",
+                    resolved: model,
+                    requested: model,
                     definition: { requiredSafetyFeatures: features },
-                    communityEndpoint: {
-                        requiredSafetyFeatures: features,
-                        ownerUserId: owner,
-                    },
+                    ...(!official && {
+                        communityEndpoint: {
+                            requiredSafetyFeatures: features,
+                            ownerUserId: owner,
+                        },
+                    }),
                 } as unknown as ModelVariables["model"]);
                 await next();
             })
@@ -221,10 +255,10 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
                 return c.json(await applySafetyToInput(c, texts));
             })
             .onError(handleError);
-        const scan = async (texts: string[]) => {
+        const scan = async (texts: string[], safe = "") => {
             const ctx = createExecutionContext();
             const r = await app.request(
-                "https://gen.pollinations.ai/scan",
+                `https://gen.pollinations.ai/scan?safe=${safe}`,
                 {
                     method: "POST",
                     headers: { "content-type": "application/json" },
@@ -256,10 +290,7 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
         });
 
     it("charges the requesting wallet once for a blocked publisher scan and zero for fully reused checks", async () => {
-        const { payer, owner, scan } = await publisherScanApp([
-            "privacy",
-            "secrets",
-        ]);
+        const { payer, owner, scan } = await scanApp(["privacy", "secrets"]);
         const db = drizzle(env.DB);
         guardrailResponse = {
             ...intervened({
@@ -312,8 +343,8 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
     });
 
     it("records sensitive units from both guardrail calls when redaction runs separately", async () => {
-        const { scan } = await publisherScanApp(["privacy", "sexual"], {
-            BEDROCK_SHIELD_INLINE: "on",
+        const { scan } = await scanApp(["privacy", "sexual"], {
+            bindings: { BEDROCK_SHIELD_INLINE: "on" },
         });
         guardrailResponse = {
             action: "NONE",
@@ -333,22 +364,83 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
         ]);
     });
 
+    it("charges caller-enabled checks once per scan to the caller", async () => {
+        const { payer, owner, scan } = await scanApp([]);
+        const db = drizzle(env.DB);
+        expect((await scan(["hello"])).status).toBe(200);
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        guardrailResponse = {
+            action: "NONE",
+            usage: { sensitiveInformationPolicyUnits: 1 },
+        };
+        expect((await scan(["hello"], "privacy")).status).toBe(200);
+        expect((await getUserBalance(db, payer)).packBalance).toBe(0.9999);
+        expect((await getUserBalance(db, owner)).packBalance).toBe(1);
+        expect(scanReceipts()).toMatchObject([
+            {
+                userId: payer,
+                totalPrice: 0.0001,
+                adjustmentUnits: { "safety.sensitive.v1": 1 },
+            },
+        ]);
+    });
+
+    it("charges a policy the caller and publisher both select once", async () => {
+        const { payer, scan } = await scanApp(["privacy"]);
+        guardrailResponse = {
+            action: "NONE",
+            usage: { sensitiveInformationPolicyUnits: 1 },
+        };
+        expect((await scan(["hello"], "privacy,secrets")).status).toBe(200);
+        expect((await getUserBalance(drizzle(env.DB), payer)).packBalance).toBe(
+            0.9999,
+        );
+        expect(scanReceipts()).toMatchObject([
+            { adjustmentUnits: { "safety.sensitive.v1": 1 } },
+        ]);
+    });
+
+    it("keeps platform-required and legacy API checks free and refuses a paid scan without balance", async () => {
+        const platform = await scanApp(["privacy"], { official: true });
+        guardrailResponse = {
+            action: "NONE",
+            usage: { sensitiveInformationPolicyUnits: 1 },
+        };
+        expect((await platform.scan(["hello"])).status).toBe(200);
+        expect((await platform.scan(["hello"], "privacy")).status).toBe(200);
+        expect(
+            (await getUserBalance(drizzle(env.DB), platform.payer)).packBalance,
+        ).toBe(1);
+        expect(scanReceipts()).toEqual([]);
+
+        fetchMock.mockClear();
+        const broke = await scanApp([], { balance: 0 });
+        expect((await broke.scan(["hello"], "privacy")).status).toBe(402);
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect((await broke.scan(["hello"])).status).toBe(200);
+
+        const legacy = await scanApp([], { legacy: true, balance: 0 });
+        expect((await legacy.scan(["hello"], "privacy")).status).toBe(200);
+        expect(scanReceipts()).toEqual([]);
+    });
+
     it("caps each selected policy at the published price and omits unused policies", () => {
         const all = SAFETY_FEATURES;
-        expect(pricePublisherScan(all, 1_001).price).toBe(0.0008);
-        expect(pricePublisherScan(all, 100_000).price).toBe(0.02);
-        expect(pricePublisherScan([], 1000, { content: 3 }).price).toBe(0);
+        expect(priceSafetyScan(all, 1_001).price).toBe(0.0008);
+        expect(priceSafetyScan(all, 100_000).price).toBe(0.02);
+        expect(priceSafetyScan([], 1000, { content: 3 }).price).toBe(0);
         expect(
-            pricePublisherScan(all, 1001, {
+            priceSafetyScan(all, 1001, {
                 sensitive: 5,
                 content: 1,
                 attack: 1,
                 misconduct: 1,
             }).price,
         ).toBe(0.0005);
-        expect(
-            pricePublisherScan(["secrets"], 1000, { content: 2 }).price,
-        ).toBe(0);
+        expect(priceSafetyScan(["secrets"], 1000, { content: 2 }).price).toBe(
+            0,
+        );
     });
 
     describe("sensitive message reuse", () => {
@@ -1573,6 +1665,8 @@ describe("applySafetyToInput", { timeout: 30000 }, () => {
             .use("*", async (c, next) => {
                 c.set("log", testLog);
                 c.set("requestId", "community-safety-request");
+                // This test covers redaction; the scan fee tests use a funded payer.
+                c.set("safetyScanSettled", true);
                 c.set("track", {
                     modelRequested: endpoint.modelId,
                     resolvedModelRequested: endpoint.modelId,

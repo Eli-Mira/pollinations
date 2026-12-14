@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
+import { mayOverdraw } from "@shared/billing/internal-automation.ts";
 import { UpstreamError } from "@shared/error.ts";
 import {
-    pricePublisherScan,
+    priceSafetyScan,
     publisherSafetyFeatures,
     SAFETY_MAX_TEXT_CHARS,
 } from "@shared/registry/safety-pricing.ts";
@@ -33,9 +34,9 @@ import {
 import { classifyTriggers } from "@/utils/safety-features.ts";
 import { scanSensitiveMessages } from "../utils/bedrock-sensitive-cache.ts";
 import {
-    finishPublisherScan,
-    reservePublisherScan,
-} from "../utils/publisher-scan-billing.ts";
+    finishSafetyScan,
+    reserveSafetyScan,
+} from "../utils/safety-scan-billing.ts";
 import type { WalletHold } from "../utils/wallet-hold.ts";
 import { getRequiredSafetyFeatures } from "./model.ts";
 
@@ -48,7 +49,7 @@ const SAFETY_MAX_TEXT_PARTS = 25;
 export type SafetyVariables = {
     safetyHeaders?: Record<string, string>;
     /** Internal replay can repeat enforcement for input scanned at admission. */
-    publisherScanSettled?: boolean;
+    safetyScanSettled?: boolean;
 };
 
 type SafetyInput = string | string[] | ChatBody;
@@ -155,16 +156,23 @@ async function checkSafetyTexts(
             0,
         );
     }
-    const publisherFeatures = c.var.publisherScanSettled
-        ? []
-        : publisherSafetyFeatures(c.var.model);
-    const maximum = pricePublisherScan(
-        publisherFeatures,
-        scannedCharacters,
-    ).price;
+    // Caller and publisher checks share one scan, billed per policy once.
+    // Checks the platform requires on its own models carry no fee.
+    const publisherFeatures = publisherSafetyFeatures(c.var.model);
+    const billedFeatures = [...features].filter(
+        (feature) =>
+            publisherFeatures.includes(feature) ||
+            !requiredFeatures.includes(feature),
+    );
+    // The legacy APIs bill our own account and may overdraw: no scan hold.
+    const maximum =
+        c.var.safetyScanSettled ||
+        mayOverdraw(userId, c.var.auth?.apiKey?.id, c.var.model?.resolved ?? "")
+            ? 0
+            : priceSafetyScan(billedFeatures, scannedCharacters).price;
     let hold: WalletHold | undefined;
     async function beforePaidScan() {
-        if (maximum) hold ??= await reservePublisherScan(c, maximum);
+        if (maximum) hold ??= await reserveSafetyScan(c, maximum);
     }
     function scanBedrock(input: string[], config: BedrockGuardrailEnv) {
         recordBedrockInput(input);
@@ -212,7 +220,7 @@ async function checkSafetyTexts(
             ]);
         }
     } catch (error) {
-        if (hold) await finishPublisherScan(c, hold);
+        if (hold) await finishSafetyScan(c, hold);
         if (error instanceof HTTPException) throw error;
         c.get("log").error("Bedrock guardrail failed: {error}", {
             error: String(error),
@@ -301,26 +309,21 @@ async function checkSafetyTexts(
         // In legacy mode Shield shares the content filter. Bill this policy once.
         const legacyShieldUnits =
             !inlineShield &&
-            !publisherFeatures.some(
+            !billedFeatures.some(
                 (feature) => feature === "sexual" || feature === "violence",
             )
                 ? content
                 : 0;
-        const receipt = pricePublisherScan(
-            publisherFeatures,
-            scannedCharacters,
-            {
-                sensitive: sensitiveInformationPolicyUnits,
-                content,
-                attack: shield?.promptAttackPolicyUnits ?? legacyShieldUnits,
-                misconduct:
-                    shield?.inlineContentPolicyUnits ?? legacyShieldUnits,
-            },
-        );
-        await finishPublisherScan(c, hold, receipt, blockedFeatures.size > 0);
+        const receipt = priceSafetyScan(billedFeatures, scannedCharacters, {
+            sensitive: sensitiveInformationPolicyUnits,
+            content,
+            attack: shield?.promptAttackPolicyUnits ?? legacyShieldUnits,
+            misconduct: shield?.inlineContentPolicyUnits ?? legacyShieldUnits,
+        });
+        await finishSafetyScan(c, hold, receipt, blockedFeatures.size > 0);
     }
     // A replay still enforces every check. The original request paid the scan.
-    if (maximum) c.set("publisherScanSettled", true);
+    if (maximum) c.set("safetyScanSettled", true);
 
     if (!shield && !redaction && response?.action !== "GUARDRAIL_INTERVENED")
         return texts;

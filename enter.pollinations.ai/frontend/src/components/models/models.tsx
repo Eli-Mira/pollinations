@@ -713,7 +713,8 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
                             <strong>Prompt safety</strong> charges for each
                             started block of 1,000 characters checked, even if
                             the request is blocked. Fully cached checks are
-                            free.
+                            free. Checks you turn on with <code>safe</code> cost
+                            the same rates on any model.
                         </span>
                     </p>
                     <p className="flex items-start gap-1.5">

@@ -51,7 +51,7 @@ export function publisherSafetyFeatures(
     return [...new Set(selected)];
 }
 
-export function pricePublisherScan(
+export function priceSafetyScan(
     features: readonly SafetyFeature[],
     characters: number,
     usage?: Partial<Record<Policy, number>>,

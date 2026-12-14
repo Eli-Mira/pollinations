@@ -19,7 +19,7 @@ import {
     type ModelDefinition,
 } from "@shared/registry/registry.ts";
 import {
-    pricePublisherScan,
+    priceSafetyScan,
     publisherSafetyFeatures,
 } from "@shared/registry/safety-pricing.ts";
 import { DEFAULT_TEXT_MODEL } from "@shared/registry/text.ts";
@@ -272,7 +272,7 @@ function buildRegistry(
         if (!features.length) continue;
         entry.info.pricing_adjustments = [
             ...(entry.info.pricing_adjustments ?? []),
-            ...pricePublisherScan(features, 0).rates,
+            ...priceSafetyScan(features, 0).rates,
         ];
     }
     entries.sort(compareModelEntries);

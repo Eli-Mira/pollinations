@@ -48,7 +48,7 @@ export type GenerationJob = {
     requestId: string;
     balanceCheckResult: BalanceCheckResult;
     apiKeyBudgetEstimate?: number;
-    publisherScanSettled?: boolean;
+    safetyScanSettled?: boolean;
 };
 
 /**
@@ -85,7 +85,7 @@ type DeduplicationEnv = {
     Variables: GenerationCacheEnv["Variables"] &
         AuthVariables & {
             balance: BalanceVariables["balance"];
-            publisherScanSettled?: boolean;
+            safetyScanSettled?: boolean;
             track?: {
                 streamRequested?: boolean;
                 detachedExecutionTracked?: boolean;
@@ -154,7 +154,7 @@ async function createJob(
             headers: [...headers.entries()],
         },
         auth: createAuthSnapshot(c.var.auth),
-        publisherScanSettled: c.var.publisherScanSettled,
+        safetyScanSettled: c.var.safetyScanSettled,
         requestId: c.get("requestId"),
         balanceCheckResult,
         apiKeyBudgetEstimate: c.var.balance.apiKeyBudgetEstimate,

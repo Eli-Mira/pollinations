@@ -17,7 +17,6 @@ import {
     durationError,
     type ModelDefinition,
 } from "@shared/registry/registry.ts";
-import { publisherSafetyFeatures } from "@shared/registry/safety-pricing.ts";
 import {
     buildUsageHeaders,
     createAudioSecondsUsage,
@@ -4111,24 +4110,17 @@ async function generateAudioFromSpeechRequest(
         audioAttemptCost(definition, request),
     );
     // Speech learns which text to scan from the candidate (dialogue has
-    // separate turns). Settle its fee before reserving generation funds:
+    // separate turns). Settle any scan fee before reserving generation funds:
     // an unsized generation may set aside the account's entire balance.
     let prepared: (() => Promise<Response>) | undefined;
-    const paidScan = publisherSafetyFeatures(requestedModel).length > 0;
     return withModelFallbackResponse(
         eligibleModel,
         async (candidate) => (prepared ?? (await prepareAttempt(candidate)))(),
         c.var.track?.attempts,
         (candidate) =>
-            requireModelAttemptAccess(
-                c,
-                candidate,
-                paidScan
-                    ? async () => {
-                          prepared = await prepareAttempt(candidate);
-                      }
-                    : undefined,
-            ),
+            requireModelAttemptAccess(c, candidate, async () => {
+                prepared = await prepareAttempt(candidate);
+            }),
     );
 }
 

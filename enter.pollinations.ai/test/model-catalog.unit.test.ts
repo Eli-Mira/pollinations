@@ -3,7 +3,7 @@ import {
     getModelPricesFromCatalog,
     parseModelCatalogResponse,
 } from "@frontend/components/models/model-catalog.ts";
-import { pricePublisherScan } from "@shared/registry/safety-pricing.ts";
+import { priceSafetyScan } from "@shared/registry/safety-pricing.ts";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../frontend/src/config.ts", () => ({
@@ -266,10 +266,7 @@ it("preserves a community author's capabilities description when its separator d
 });
 
 it("shows one full-scan price for publisher checks, including on zero-base-price models", () => {
-    const { rates } = pricePublisherScan(
-        ["privacy", "secrets", "shield"],
-        1000,
-    );
+    const { rates } = priceSafetyScan(["privacy", "secrets", "shield"], 1000);
     const [paid, free, unknown, withTools] = getModelPricesFromCatalog([
         { name: "checked", pricing: {}, pricing_adjustments: rates },
         { name: "unchecked", pricing: {} },

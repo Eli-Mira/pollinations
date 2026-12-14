@@ -85,7 +85,7 @@ Owners receive 75% of generation charges. Scan fees are excluded from publisher 
 
 ### Prompt safety
 
-In **My listings**, edit your model and open **Prompt safety**. Choose the checks you want on incoming text. The form shows their combined rate, and the model catalog shows it under **Prompt safety**. Platform rules apply to every listing and have no separate fee.
+In **My listings**, edit your model and open **Prompt safety**. Choose the checks you want on incoming text. The model catalog shows their combined rate under **Prompt safety**. Platform rules apply to every listing and have no separate fee.
 
 | Filter | What it does |
 | --- | --- |
@@ -170,7 +170,7 @@ Each text registration declares one upstream API with `{ "api": "responses" | "c
 
 A model registered with `advertised.streaming: false` is listed in `/models` and `/v1/models` with `supports_streaming: false`. `stream: false` calls work and are billed like any other community model, from the usage your endpoint returns. Pollinations never sends `stream: true` to it. A `stream: true` call on Chat Completions or Responses is sent to your endpoint as `stream: false`, and the finished answer comes back to the caller as a valid event stream in one go, with the terminal usage billing needs. Clients that stream by default, such as Open WebUI, keep working without any setting; they just see the whole answer arrive at once instead of token by token.
 
-Endpoint agents also select one upstream API and exact URL. Managed prompt agents use Pollinations' Responses runtime and have no publisher-configured endpoint URL. Both kinds of agent use the outer request ID to group child model and tool calls: the wrapper has no generation price of its own. Publisher-selected scans are billed separately, and each completed child operation is billed once even if a later step fails.
+Endpoint agents also select one upstream API and exact URL. Managed prompt agents use Pollinations' Responses runtime and have no publisher-configured endpoint URL. Both kinds of agent use the outer request ID to group child model and tool calls: the wrapper has no generation price of its own. Prompt safety scans are billed separately, and each completed child operation is billed once even if a later step fails.
 
 Gen calls an endpoint agent with a short-lived `ag_` run token (up to 30 minutes) instead of the caller's key. The token carries that key's permissions and budget, so call third-party agents with a key limited to what they need. The agent's server can check the token with `GET /account/key`.
 

@@ -35,7 +35,7 @@ For a [GitHub contribution quest](https://github.com/pollinations/pollinations/b
 
 Pollinations is prepaid. Depending on the model, you might pay per token, image, or second. [Models](https://enter.pollinations.ai/models) shows rates in US dollars. [Activity](https://enter.pollinations.ai/activity) shows what you spent by model or API key.
 
-A community publisher can require prompt checks. The usual request payer covers the scan even when it blocks generation. Look for **Prompt safety** in the model catalog. Fully reused checks cost $0.
+Prompt safety checks cost extra, whether you turn them on with `safe` or a community publisher requires them, from $0.0001 per 1,000 checked characters. The usual request payer covers the scan even when it blocks generation. Required checks appear under **Prompt safety** in the model catalog. Fully reused checks cost $0.
 
 Top-ups are one-time purchases with no subscription. Stripe Checkout shows the payment methods available to you. You can enable automatic top-ups in [Credits](https://enter.pollinations.ai/pollen) with a supported saved payment method.
 
@@ -59,7 +59,7 @@ Connect works without an App Key. Register a publishable App Key (`pk_`) to show
 
 ## Who pays when someone uses my app? {#what-is-pollinations-pay}
 
-With [Pollinations Pay](https://gen.pollinations.ai/docs/tag/pollinations-pay), users approve a spending limit and pay for their requests from their Pollinations balance. Developer earnings are optional. If you enable them on your App Key, a $1 model request costs the user $1.25 and earns you $0.25 in the same balance type they used. Publisher-selected scan fees earn no app markup. You can track your developer earnings in [Activity](https://enter.pollinations.ai/activity?tab=earnings) and spend it on Pollinations.
+With [Pollinations Pay](https://gen.pollinations.ai/docs/tag/pollinations-pay), users approve a spending limit and pay for their requests from their Pollinations balance. Developer earnings are optional. If you enable them on your App Key, a $1 model request costs the user $1.25 and earns you $0.25 in the same balance type they used. Prompt safety scan fees earn no app markup. You can track your developer earnings in [Activity](https://enter.pollinations.ai/activity?tab=earnings) and spend it on Pollinations.
 
 ## Can I host my app or run code here? {#is-pollinations-a-coding-tool-or-app-builder}
 

@@ -5,7 +5,7 @@ import {
 } from "@shared/billing/wallet-holds.ts";
 import { apikey } from "@shared/db/better-auth.ts";
 import { sendToTinybird } from "@shared/events.ts";
-import type { pricePublisherScan } from "@shared/registry/safety-pricing.ts";
+import type { priceSafetyScan } from "@shared/registry/safety-pricing.ts";
 import {
     priceToEventParams,
     usageToEventParams,
@@ -18,7 +18,7 @@ import { requestIdentity } from "@/middleware/track.ts";
 import { keyReservationFailed } from "./refusals.ts";
 import { reserveFunds, type WalletHold } from "./wallet-hold.ts";
 
-export async function reservePublisherScan(c: Context<Env>, maximum: number) {
+export async function reserveSafetyScan(c: Context<Env>, maximum: number) {
     const auth = c.var.auth;
     auth.requireUser();
     auth.requireModelAccess();
@@ -41,10 +41,10 @@ export async function reservePublisherScan(c: Context<Env>, maximum: number) {
     );
 }
 
-export async function finishPublisherScan(
+export async function finishSafetyScan(
     c: Context<Env>,
     hold: WalletHold,
-    receipt?: ReturnType<typeof pricePublisherScan>,
+    receipt?: ReturnType<typeof priceSafetyScan>,
     blocked = false,
 ) {
     const db = drizzle(c.env.DB);
@@ -66,7 +66,7 @@ export async function finishPublisherScan(
     );
     if (!settled) {
         if (cappedKeyId) throw keyReservationFailed(c, receipt.price);
-        throw new Error("Missing wallet hold for publisher scan");
+        throw new Error("Missing wallet hold for safety scan");
     }
     const now = new Date();
     c.executionCtx.waitUntil(

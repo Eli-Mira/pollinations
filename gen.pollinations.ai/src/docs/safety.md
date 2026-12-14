@@ -8,9 +8,9 @@ For community models, enabled checks run before text is sent to the provider or 
 
 Models may require specific checks. Required checks are listed as `required_safety` in the model catalog and cannot be disabled by callers.
 
-Publisher-selected checks are billed to the request’s usual payer, including when a scan blocks generation or the generation then fails. A text unit is up to 1,000 characters, rounded up across the scanned window. `pricing_adjustments` lists each policy rate. Privacy and secrets share a rate, as do sexual content and violence. Shield includes two policy rates. For an explicit list of models, combine distinct policy rates across the list.
+Checks are billed to the request’s usual payer, whether `safe` enables them or the model’s publisher requires them, including when a scan blocks generation or the generation then fails. A text unit is up to 1,000 characters, rounded up across the scanned window. Rates per text unit: `privacy` and `secrets` share $0.0001, `sexual` and `violence` share $0.00015, and `shield` costs $0.00015 across two policies. A model’s `pricing_adjustments` lists the rates of its required checks. For an explicit list of models, combine distinct policy rates across the list.
 
-Each policy charge uses the provider’s reported paid units, capped at its published rate times the number of text units in the scanned window. A fully reused check costs zero. Internal retries do not raise the maximum. A blocked request incurs only the scan fee. Platform minimum checks have no separate fee. Caller-added checks do not add a publisher fee. For agents, model calls made during the run have their own usage and charges.
+Each policy charge uses the provider’s reported paid units, capped at its published rate times the number of text units in the scanned window. A fully reused check costs zero. Internal retries do not raise the maximum. A blocked request incurs only the scan fee. A policy selected by both the caller and the model is charged once. For agents, model calls made during the run have their own usage and charges.
 
 Use `safe` as a query parameter or JSON body field, or send the same value in the `Pollinations-Safe` header.
 
