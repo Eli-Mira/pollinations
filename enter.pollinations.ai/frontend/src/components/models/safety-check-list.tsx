@@ -12,8 +12,8 @@ export const SafetyCheckList: FC = () => (
         <p className="px-1 text-[13px] leading-snug text-theme-text-muted">
             Checks scan the prompt before generation. The request’s payer is
             charged per 1,000 characters checked, even if a check blocks the
-            request; text checked before is free. A model with a{" "}
-            <strong>Safety</strong> chip runs its checks at these rates.
+            request. A model with a <strong>Safety</strong> chip runs its checks
+            at these rates.
         </p>
         <div className="@container flex flex-col gap-3 [--catalog-price-width:21rem]">
             {rows.map(({ feature, label, description, price, sharedWith }) => (
