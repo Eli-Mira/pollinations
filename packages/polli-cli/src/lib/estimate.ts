@@ -33,6 +33,8 @@ export interface MediaRequest {
     references: number;
     duration?: number;
     audio?: boolean;
+    /** `--safe`: the caller turns on prompt checks. */
+    safe?: boolean;
 }
 
 export interface EstimateLine {
@@ -103,7 +105,8 @@ export function estimateMediaCost(model: MediaModel, req: MediaRequest) {
         });
     }
 
-    if (model.required_safety?.length) unpriced.push("prompt safety checks");
+    if (model.required_safety?.length || req.safe)
+        unpriced.push("prompt safety checks");
 
     const total =
         unpriced.length || !lines.length

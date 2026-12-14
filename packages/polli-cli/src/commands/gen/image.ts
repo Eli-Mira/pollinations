@@ -73,6 +73,7 @@ export function createImageCommand() {
                     width: Number(opts.width ?? 1024),
                     height: Number(opts.height ?? 1024),
                     references: opts.image?.length ?? 0,
+                    safe: Boolean(opts.safe),
                 });
 
             const encodedPrompt = encodeURIComponent(prompt);

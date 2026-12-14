@@ -30,6 +30,11 @@ describe("estimateMediaCost", () => {
         const estimate = estimateMediaCost(model, image());
         expect(estimate.total).toBeNull();
         expect(estimate.unpriced).toEqual(["prompt safety checks"]);
+        const { required_safety: _, ...unchecked } = model;
+        expect(estimateMediaCost(unchecked, image()).total).toBe(0.002);
+        expect(
+            estimateMediaCost(unchecked, { ...image(), safe: true }).total,
+        ).toBeNull();
     });
 
     it("prices a flat-rate image per image", () => {
