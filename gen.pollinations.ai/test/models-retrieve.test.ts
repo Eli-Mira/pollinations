@@ -313,16 +313,10 @@ test("OpenAI-compatible model listings expose required safety checks from primar
         `/v1/models/${encodeURIComponent(id)}`,
     );
     expect(detailResponse.status).toBe(200);
-    expect(await detailResponse.json()).toMatchObject({
-        required_safety: ["privacy", "secrets"],
-        pricing_adjustments: [
-            {
-                name: "safety.sensitive.v1",
-                price: "0.0001",
-                currency: "pollen",
-            },
-        ],
-    });
+    // Check prices live in the Safety catalog, not on each model.
+    const detail = (await detailResponse.json()) as ModelInfo;
+    expect(detail.required_safety).toEqual(["privacy", "secrets"]);
+    expect(detail.pricing_adjustments).toBeUndefined();
 });
 
 test("community reliability is discovery-only and legacy hide metadata no longer filters public models", async () => {
@@ -669,7 +663,7 @@ test("free=true lists only models that cannot cost credits", async () => {
     const free = await list("true");
     expect(ours(free)).toEqual([id("zero")]);
     // The agent's own price is zero, but its generations bill the caller, and
-    // a publisher's prompt checks add a scan fee.
+    // required prompt checks add a scan fee.
     const rest = await list("false");
     expect(ours(rest)).toEqual([
         id("agent"),

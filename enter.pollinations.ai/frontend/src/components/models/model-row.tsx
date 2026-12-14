@@ -1,5 +1,6 @@
 import {
     Button,
+    Chip,
     ClockIcon,
     CloudUploadIcon,
     ExternalLinkIcon,
@@ -15,7 +16,9 @@ import {
 import { isNewModel } from "@shared/model-recency.ts";
 import { PUBLIC_URLS } from "@shared/public-urls.ts";
 import { freeModelAccess } from "@shared/registry/free-model-limits.ts";
+import { Link } from "@tanstack/react-router";
 import { type FC, Fragment } from "react";
+import { SAFETY_OPTIONS } from "../../lib/safety-options.ts";
 import { CatalogCard } from "../catalog-card.tsx";
 import { calculatePerPollen } from "./calculations.ts";
 import { formatModelDuration } from "./formatters.ts";
@@ -291,6 +294,25 @@ export const ModelRow: FC<ModelRowProps> = ({ model }) => {
                             showAlpha={showAlpha}
                             verified={Boolean(model.agent && model.verified)}
                         />
+                        {model.requiredSafety?.length ? (
+                            <Tooltip
+                                triggerAs="span"
+                                content={`Checks every prompt: ${model.requiredSafety.map((feature) => SAFETY_OPTIONS[feature].label).join(", ")}. See the Safety tab for prices.`}
+                                ariaLabel="Required safety checks"
+                                tapEnabled
+                                displayContents
+                            >
+                                <Link
+                                    to="/models"
+                                    search={{ category: "safety" }}
+                                    aria-label="Required safety checks, see prices"
+                                >
+                                    <Chip intent="info" size="sm">
+                                        Safety
+                                    </Chip>
+                                </Link>
+                            </Tooltip>
+                        ) : null}
                         {/* Live, beside the tags: the bars and the state. */}
                         {model.health && (
                             <ModelHealthIndicator

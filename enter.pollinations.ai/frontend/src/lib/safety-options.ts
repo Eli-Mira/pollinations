@@ -1,4 +1,5 @@
-import type { SafetyFeature } from "@shared/schemas/safety.ts";
+import { priceSafetyScan } from "@shared/registry/safety-pricing.ts";
+import { SAFETY_FEATURES, type SafetyFeature } from "@shared/schemas/safety.ts";
 
 export const SAFETY_OPTIONS: Record<
     SafetyFeature,
@@ -28,3 +29,19 @@ export const SAFETY_OPTIONS: Record<
         description: "Block prompts flagged for prompt attacks or misconduct.",
     },
 };
+
+const price = (...features: SafetyFeature[]) =>
+    priceSafetyScan(features, 1000).price;
+
+/** One row per check, priced per 1,000 characters by the billing registry. */
+export const safetyCheckRows = () =>
+    SAFETY_FEATURES.map((feature) => ({
+        feature,
+        ...SAFETY_OPTIONS[feature],
+        price: price(feature),
+        // Checks billed under the same policy share one charge.
+        sharedWith: SAFETY_FEATURES.filter(
+            (other) =>
+                other !== feature && price(feature, other) === price(feature),
+        ).map((other) => SAFETY_OPTIONS[other].label),
+    }));

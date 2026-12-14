@@ -3,7 +3,7 @@ import {
     getModelPricesFromCatalog,
     parseModelCatalogResponse,
 } from "@frontend/components/models/model-catalog.ts";
-import { priceSafetyScan } from "@shared/registry/safety-pricing.ts";
+import { safetyCheckRows } from "@frontend/lib/safety-options.ts";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../frontend/src/config.ts", () => ({
@@ -265,30 +265,37 @@ it("preserves a community author's capabilities description when its separator d
     );
 });
 
-it("shows one full-scan price for publisher checks, including on zero-base-price models", () => {
-    const { rates } = priceSafetyScan(["privacy", "secrets", "shield"], 1000);
-    const [paid, free, unknown, withTools] = getModelPricesFromCatalog([
-        { name: "checked", pricing: {}, pricing_adjustments: rates },
+it("lists each safety check at its registry rate, with checks that share a charge", () => {
+    expect(
+        safetyCheckRows().map(({ feature, price, sharedWith }) => ({
+            feature,
+            price,
+            shared: sharedWith.length,
+        })),
+    ).toEqual([
+        { feature: "privacy", price: 0.0001, shared: 1 },
+        { feature: "secrets", price: 0.0001, shared: 1 },
+        { feature: "sexual", price: 0.00015, shared: 1 },
+        { feature: "violence", price: 0.00015, shared: 1 },
+        { feature: "shield", price: 0.00015, shared: 0 },
+    ]);
+});
+
+it("does not label a zero-price model with required checks as free", () => {
+    const [checked, free, withTools] = getModelPricesFromCatalog([
+        { name: "checked", pricing: {}, required_safety: ["privacy"] },
         { name: "unchecked", pricing: {} },
-        { name: "unknown", pricing_adjustments: rates },
         {
             name: "with-tools",
             pricing: {},
             capabilities: ["pollinations_models"],
         },
     ]);
-    expect(paid.priceAdjustments).toEqual([
-        expect.objectContaining({
-            label: "Prompt safety",
-            price: "0.00025",
-            quantity: 1000,
-            unit: "characters",
-        }),
-    ]);
-    expect(paid.free).toBe(false);
-    expect(paid.freeGeneration).toBe(true);
-    expect(unknown.freeGeneration).toBe(false);
-    expect(withTools.free).toBe(false);
-    expect(free.priceAdjustments).toBeUndefined();
+    expect(checked).toMatchObject({
+        free: false,
+        freeGeneration: true,
+        requiredSafety: ["privacy"],
+    });
     expect(free.free).toBe(true);
+    expect(withTools.free).toBe(false);
 });

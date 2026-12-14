@@ -3,6 +3,7 @@ import type {
     PricingDimension,
     PublicPriceInfo,
 } from "@shared/registry/public-pricing.ts";
+import type { SafetyFeature } from "@shared/schemas/safety.ts";
 
 export type ModelCategory =
     | "text"
@@ -57,9 +58,7 @@ export type ModelPriceVariant = {
     prices: ModelPriceLine[];
 };
 
-export type ModelPriceAdjustment = PublicPriceInfo & {
-    activeChecks?: string[];
-};
+export type ModelPriceAdjustment = PublicPriceInfo;
 
 export type ModelPrice = {
     name: string;
@@ -83,6 +82,8 @@ export type ModelPrice = {
     paidOnly?: boolean;
     free?: boolean;
     freeGeneration?: boolean;
+    /** Prompt checks the model runs on every request. */
+    requiredSafety?: SafetyFeature[];
     alpha?: boolean;
     addedDate?: number;
     inputSortPrice?: number;

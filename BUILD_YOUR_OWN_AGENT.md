@@ -9,7 +9,7 @@ This is different from hosting your own OpenAI-compatible model endpoint. It is 
 1. Open [My listings](https://enter.pollinations.ai/my-models).
 2. Add an agent and choose **Prompt agent** or **Code agent**.
 3. Configure a prompt and base model, or enter a public GitHub repository.
-4. Under **Prompt safety**, choose any checks you want to require on incoming text. The model catalog shows their combined rate.
+4. Under **Prompt safety**, choose any checks you want to require on incoming text. The **Safety** tab of the model list shows each check’s price.
 5. Save it. The dashboard creates the agent configuration and registers its callable model name.
 
 <p align="left"><img src="https://media.pollinations.ai/f5329a86-5beb-4746-8cee-f67aaa86f4ab" alt="Create agent dialog for a prompt agent with a base model and Exa Search MCP" width="560"></p>

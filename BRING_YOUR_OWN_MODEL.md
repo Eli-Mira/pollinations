@@ -85,7 +85,7 @@ Owners receive 75% of generation charges. Scan fees are excluded from publisher 
 
 ### Prompt safety
 
-In **My listings**, edit your model and open **Prompt safety**. Choose the checks you want on incoming text. The model catalog shows their combined rate under **Prompt safety**. Platform rules apply to every listing and have no separate fee.
+In **My listings**, edit your model and open **Prompt safety**. Choose the checks you want on incoming text. The **Safety** tab of the model list shows each check’s price, and your model gets a **Safety** chip. Platform rules apply to every listing and have no separate fee.
 
 | Filter | What it does |
 | --- | --- |

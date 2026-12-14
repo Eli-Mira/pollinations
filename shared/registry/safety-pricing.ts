@@ -1,6 +1,5 @@
 import { roundPollenLedgerAmount } from "../billing/precision.ts";
 import type { SafetyFeature } from "../schemas/safety.ts";
-import { type PublicPriceInfo, publicPriceInfo } from "./public-pricing.ts";
 
 export const SAFETY_MAX_TEXT_CHARS = 50_000;
 const CHARACTERS_PER_UNIT = 1_000;
@@ -10,25 +9,21 @@ const CHARACTERS_PER_UNIT = 1_000;
 const policies = [
     {
         id: "sensitive",
-        label: "Personal data and secrets",
         features: ["privacy", "secrets"],
         rate: 0.0001,
     },
     {
         id: "content",
-        label: "Sexual content, violence and hate",
         features: ["sexual", "violence"],
         rate: 0.00015,
     },
     {
         id: "attack",
-        label: "Prompt attack detection",
         features: ["shield"],
         rate: 0.00008,
     },
     {
         id: "misconduct",
-        label: "Misconduct detection (part of Shield)",
         features: ["shield"],
         rate: 0.00007,
     },
@@ -59,7 +54,6 @@ export function priceSafetyScan(
     const limit = Math.ceil(
         Math.min(characters, SAFETY_MAX_TEXT_CHARS) / CHARACTERS_PER_UNIT,
     );
-    const rates: PublicPriceInfo[] = [];
     const units: Record<string, number> = {};
     const costs: Record<string, number> = {};
     let total = 0;
@@ -68,21 +62,6 @@ export function priceSafetyScan(
         if (!policy.features.some((feature) => features.includes(feature)))
             continue;
         const id = `safety.${policy.id}.v1`;
-        rates.push(
-            publicPriceInfo({
-                id,
-                kind: "safety",
-                description: policy.label,
-                unit: "text_unit",
-                unitCost: policy.rate,
-                publicPricing: {
-                    label: policy.label,
-                    quantity: 1,
-                    unit: "text unit",
-                    suffix: "Up to 1,000 scanned characters, rounded up",
-                },
-            }),
-        );
         const count = usage ? (usage[policy.id] ?? 0) : limit;
         if (!Number.isSafeInteger(count) || count <= 0) continue;
         units[id] = count;
@@ -91,7 +70,6 @@ export function priceSafetyScan(
         total += Math.min(count, limit) * policy.rate;
     }
     return {
-        rates,
         units,
         costs,
         cost: roundPollenLedgerAmount(cost),

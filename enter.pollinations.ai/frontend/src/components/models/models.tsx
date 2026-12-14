@@ -61,6 +61,7 @@ import {
     sectionLabels,
     UnifiedModelTable,
 } from "./model-table.tsx";
+import { SafetyCheckList } from "./safety-check-list.tsx";
 import type { ModelPrice } from "./types.ts";
 import { useModelStats } from "./use-model-stats.ts";
 
@@ -74,6 +75,7 @@ const MODEL_SECTION_ORDER: SectionType[] = [
     "audio",
     "realtime",
     "embedding",
+    "safety",
 ];
 
 /** Catalog pages: /models, and /agents showing agents or MCP servers. */
@@ -107,6 +109,7 @@ const SEARCH_LABELS: Record<SectionType, string> = {
     agent: "agent",
     mcp: "MCP server",
     sandbox: "sandbox template",
+    safety: "safety check",
 };
 
 function categorizeModels(
@@ -125,6 +128,7 @@ function categorizeModels(
         agent: [],
         mcp: [],
         sandbox: [],
+        safety: [],
     };
 
     for (const model of models) {
@@ -517,6 +521,7 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
                             {MODEL_SECTION_ORDER.filter(
                                 (section) =>
                                     section === "all" ||
+                                    section === "safety" ||
                                     modelSections[section].length > 0,
                             ).map((section) => (
                                 <TabButton
@@ -531,75 +536,83 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
                         </div>
                     </div>
                 )}
-                <div className="flex w-full flex-wrap items-center justify-between gap-2">
-                    <div className="catalog-search min-w-0 flex-1 basis-full sm:basis-[240px]">
-                        <div>
-                            <EditableCombobox
-                                value={visibleSearch}
-                                options={searchOptions}
-                                onChange={setVisibleSearch}
-                                open={searchOpen}
-                                onOpenChange={setSearchOpen}
-                                onClick={() =>
-                                    setPendingRemovalIndex(undefined)
-                                }
-                                onKeyDown={handleSearchKeyDown}
-                                onBlur={() => {
-                                    const normalizedSearch =
-                                        draftFilter && !draftFilter.value
-                                            ? getCancelledDraftSearch()
-                                            : search.trim();
-                                    setDraftFilter(undefined);
-                                    setEditingFilterToken(undefined);
-                                    setSearch(normalizedSearch);
-                                    pushSearch(normalizedSearch);
-                                }}
-                                placeholder={
-                                    renderedDraftFilter
-                                        ? `${MODEL_FILTER_LABELS[renderedDraftFilter.key]} value…`
-                                        : `Search ${searchTarget}…`
-                                }
-                                aria-label={`Search ${searchTarget}`}
-                                autoComplete="off"
-                                contentClassName="catalog-search-panel"
-                                startContent={
-                                    <ModelFilterTokens
-                                        tokens={renderedFilterTokens}
-                                        draft={renderedDraftFilter}
-                                        pendingRemovalIndex={
-                                            pendingRemovalIndex
-                                        }
-                                        onEdit={editFilter}
-                                        onChange={(token, value) => {
-                                            setSearch(
-                                                replaceModelQueryFilterToken(
-                                                    getCancelledDraftSearch(),
-                                                    token.index,
-                                                    `${token.filter.key}:${value}`,
-                                                ),
-                                            );
-                                            setDraftFilter(undefined);
-                                            setEditingFilterToken(undefined);
-                                            setPendingRemovalIndex(undefined);
-                                            setSearchOpen(false);
-                                        }}
-                                    />
-                                }
-                            />
+                {activeTab !== "safety" && (
+                    <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                        <div className="catalog-search min-w-0 flex-1 basis-full sm:basis-[240px]">
+                            <div>
+                                <EditableCombobox
+                                    value={visibleSearch}
+                                    options={searchOptions}
+                                    onChange={setVisibleSearch}
+                                    open={searchOpen}
+                                    onOpenChange={setSearchOpen}
+                                    onClick={() =>
+                                        setPendingRemovalIndex(undefined)
+                                    }
+                                    onKeyDown={handleSearchKeyDown}
+                                    onBlur={() => {
+                                        const normalizedSearch =
+                                            draftFilter && !draftFilter.value
+                                                ? getCancelledDraftSearch()
+                                                : search.trim();
+                                        setDraftFilter(undefined);
+                                        setEditingFilterToken(undefined);
+                                        setSearch(normalizedSearch);
+                                        pushSearch(normalizedSearch);
+                                    }}
+                                    placeholder={
+                                        renderedDraftFilter
+                                            ? `${MODEL_FILTER_LABELS[renderedDraftFilter.key]} value…`
+                                            : `Search ${searchTarget}…`
+                                    }
+                                    aria-label={`Search ${searchTarget}`}
+                                    autoComplete="off"
+                                    contentClassName="catalog-search-panel"
+                                    startContent={
+                                        <ModelFilterTokens
+                                            tokens={renderedFilterTokens}
+                                            draft={renderedDraftFilter}
+                                            pendingRemovalIndex={
+                                                pendingRemovalIndex
+                                            }
+                                            onEdit={editFilter}
+                                            onChange={(token, value) => {
+                                                setSearch(
+                                                    replaceModelQueryFilterToken(
+                                                        getCancelledDraftSearch(),
+                                                        token.index,
+                                                        `${token.filter.key}:${value}`,
+                                                    ),
+                                                );
+                                                setDraftFilter(undefined);
+                                                setEditingFilterToken(
+                                                    undefined,
+                                                );
+                                                setPendingRemovalIndex(
+                                                    undefined,
+                                                );
+                                                setSearchOpen(false);
+                                            }}
+                                        />
+                                    }
+                                />
+                            </div>
                         </div>
+                        {activeTab !== "mcp" && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <ModelSortMenu
+                                    value={activeSort}
+                                    onChange={setActiveSort}
+                                />
+                            </div>
+                        )}
                     </div>
-                    {activeTab !== "mcp" && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <ModelSortMenu
-                                value={activeSort}
-                                onChange={setActiveSort}
-                            />
-                        </div>
-                    )}
-                </div>
+                )}
             </div>
             {(kind === "agent" ||
-                (kind === "models" && explicitModelSource !== "official")) && (
+                (kind === "models" &&
+                    activeTab !== "safety" &&
+                    explicitModelSource !== "official")) && (
                 <Alert
                     intent="advisory"
                     title="Community privacy"
@@ -623,6 +636,8 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
             )}
             {activeTab === "mcp" ? (
                 <McpServerList query={query} models={catalogModels} />
+            ) : activeTab === "safety" ? (
+                <SafetyCheckList />
             ) : (
                 <SectionContent loading={catalogLoading}>
                     {catalogError ? (
@@ -660,7 +675,7 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
                     )}
                 </SectionContent>
             )}
-            {activeTab !== "mcp" && (
+            {activeTab !== "mcp" && activeTab !== "safety" && (
                 <div className="space-y-2 px-1 text-[13px] leading-snug text-theme-text-muted">
                     {activeTab === "agent" && (
                         <p className="flex items-start gap-1.5">
@@ -710,11 +725,10 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
                     <p className="flex items-start gap-1.5">
                         <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>
-                            <strong>Prompt safety</strong> charges for each
-                            started block of 1,000 characters checked, even if
-                            the request is blocked. Fully cached checks are
-                            free. Checks you turn on with <code>safe</code> cost
-                            the same rates on any model.
+                            <strong>Safety</strong> marks a model that runs
+                            prompt checks on every request. The Safety tab lists
+                            each check&apos;s price; any request can turn one on
+                            with <code>safe</code>.
                         </span>
                     </p>
                     <p className="flex items-start gap-1.5">
