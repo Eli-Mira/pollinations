@@ -1,6 +1,5 @@
 import { Dropdown, InfoTip, InlineLink } from "@pollinations/ui";
 import { AuthAccessItem } from "@pollinations/ui/auth";
-import { pricePublisherScan } from "@shared/registry/safety-pricing.ts";
 import { SAFETY_FEATURES, type SafetyFeature } from "@shared/schemas/safety.ts";
 
 import { SAFETY_OPTIONS } from "../../lib/safety-options.ts";
@@ -21,7 +20,6 @@ export function SafetyFeatureSelector({
         onChange(SAFETY_FEATURES.filter((item) => selected.has(item)));
     }
 
-    const unitPrice = pricePublisherScan(value, 1000).price;
     return (
         <div className="space-y-3">
             <div className="flex items-center gap-1">
@@ -77,11 +75,6 @@ export function SafetyFeatureSelector({
                     </AuthAccessItem>
                 ))}
             </ul>
-            <p className="font-body text-sm text-theme-text-muted">
-                {unitPrice
-                    ? `$${unitPrice} per 1,000 characters checked, rounded up. The request payer covers the scan even if it blocks the prompt. Fully cached checks cost $0.`
-                    : "No extra scan fee for these settings."}
-            </p>
         </div>
     );
 }
