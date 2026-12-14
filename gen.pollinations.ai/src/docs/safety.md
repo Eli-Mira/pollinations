@@ -16,7 +16,7 @@ Checks are billed to the request’s usual payer at the same rates, whether `saf
 | `sexual`, `violence` (one charge for either or both) | $0.00015 |
 | `shield` | $0.00015 |
 
-For an explicit list of models, one scan covers the checks of every listed model.
+For an explicit list of models, one scan covers the checks of the listed models your key may use.
 
 Each policy charge uses the provider’s reported paid units, capped at its published rate times the number of text units in the scanned window. A fully reused check costs zero. Internal retries do not raise the maximum. A blocked request incurs only the scan fee. A policy selected by both the caller and the model’s publisher is charged once. Checks the platform requires on its own models have no fee; no official model requires one today. For agents, model calls made during the run have their own usage and charges.
 

@@ -726,9 +726,9 @@ export const Models: FC<{ kind?: CatalogKind }> = ({ kind = "models" }) => {
                         <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>
                             <strong>Safety</strong> marks a model that runs
-                            prompt checks on every request. The Safety tab lists
-                            each check&apos;s price; any request can turn one on
-                            with <code>safe</code>.
+                            prompt checks. The Safety tab lists each
+                            check&apos;s price; a request can turn one on with{" "}
+                            <code>safe</code>.
                         </span>
                     </p>
                     <p className="flex items-start gap-1.5">

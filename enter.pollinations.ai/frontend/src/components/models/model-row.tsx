@@ -299,7 +299,6 @@ export const ModelRow: FC<ModelRowProps> = ({ model }) => {
                                 triggerAs="span"
                                 content={`Checks every prompt: ${model.requiredSafety.map((feature) => SAFETY_OPTIONS[feature]?.label ?? feature).join(", ")}. See the Safety tab for prices.`}
                                 ariaLabel="Required safety checks"
-                                tapEnabled
                                 displayContents
                             >
                                 <Link

@@ -124,7 +124,7 @@ API key model permissions list model categories and model IDs. A category (`text
 The `source=community` and `source=official` filters are equivalent source filters
 for discovery. Source, access, and status filters combine with AND semantics.
 
-For a listing with publisher-selected filters, `required_safety` lists the checks it runs on every request. A model can have a $0 generation price and still charge for these checks, at the rates listed under Safety. Checks a caller enables with `safe` cost the same rates.
+For a listing with publisher-selected filters, `required_safety` lists the checks it runs, including those of its configured fallbacks. A model can have a $0 generation price and still charge for these checks, at the rates listed under Safety. Checks a caller enables with `safe` cost the same rates.
 
 For registration, publishing, pricing, fallbacks, and health monitoring, see [Publish a Model](https://gen.pollinations.ai/docs/tag/publish-a-model). For ownership endpoints and schemas, see [Community Models](https://gen.pollinations.ai/docs/tag/community-models) under Resources.
 

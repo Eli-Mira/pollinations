@@ -16,9 +16,11 @@ type CatalogPricing = Partial<
         | "pricing_variants"
         | "pricing_adjustments"
         | "capabilities"
-        | "required_safety"
     >
->;
+> & {
+    // Only its length matters; the SDK types the checks as plain strings.
+    required_safety?: readonly string[];
+};
 
 /** Agents can spend on downstream calls even when their wrapper has no price. */
 export function hasFreeGeneration(model: CatalogPricing): boolean {
