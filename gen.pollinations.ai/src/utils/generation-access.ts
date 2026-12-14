@@ -256,7 +256,7 @@ async function reserveKeyBudgetForHold(
               );
     try {
         // A scan earlier in the request may have spent the rest of the budget.
-        if (keyLeft <= 0) throw keyReservationFailed(c, hold.amount);
+        if (keyLeft <= 0) throw keyReservationFailed(c, 0);
         await reserveApiKeyBudget(c.var, c.env);
     } catch (error) {
         await releaseWalletHold(drizzle(c.env.DB), userId, hold.id);

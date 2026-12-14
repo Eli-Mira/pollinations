@@ -89,7 +89,11 @@ export async function finishSafetyScan(
     if (admitted?.[meter] !== undefined)
         admitted[meter] = left[`${settled.bucket}Balance`];
     c.var.balance?.setBalance?.(userId, left);
-    if (auth.user?.tierBalance != null && auth.user.packBalance != null)
+    // A NULL balance column still counts as a known balance of zero.
+    if (
+        auth.user?.tierBalance !== undefined &&
+        auth.user.packBalance !== undefined
+    )
         Object.assign(auth.user, left);
     if (cappedKeyId && key?.pollenBalance != null)
         key.pollenBalance = roundPollenLedgerAmount(

@@ -226,6 +226,7 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
             legacy = false,
             questList = false,
             keyBudget,
+            nullQuest = false,
         }: {
             bindings?: Partial<CloudflareBindings>;
             official?: boolean;
@@ -233,6 +234,9 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
             legacy?: boolean;
             questList?: boolean;
             keyBudget?: number;
+            /** The auth snapshot carries the wallet, with a NULL quest
+             * balance, and the scan runs before admission reads it. */
+            nullQuest?: boolean;
         } = {},
     ) {
         const wallet = questList
@@ -254,7 +258,15 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
             .use(
                 "*",
                 authFromSnapshot({
-                    user: { id: payer, tier: "seed" },
+                    user: {
+                        id: payer,
+                        tier: "seed",
+                        ...(nullQuest && {
+                            tierBalance: null,
+                            packBalance: balance,
+                            questPollenRestricted: false,
+                        }),
+                    },
                     ...(legacy && {
                         apiKey: {
                             id: "lIa3Q9Wdq2jAw1mkdI38g5zpsaZr45qz",
@@ -295,9 +307,10 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
                     }),
                 } as unknown as ModelVariables["model"]);
                 // Admission reads the wallet once; later checks reuse that read.
-                c.var.balance.balanceCheckResult = createBalanceCheckResult(
-                    await c.var.balance.getBalance(payer),
-                );
+                if (!nullQuest)
+                    c.var.balance.balanceCheckResult = createBalanceCheckResult(
+                        await c.var.balance.getBalance(payer),
+                    );
                 await next();
             })
             .post("/scan", async (c) => {
@@ -456,6 +469,12 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
         const generation = await small.scan(["hello"], "privacy", "generate");
         expect(generation.status).toBe(200);
         expect(await generation.json()).toMatchObject({ amount: 0.0999 });
+
+        // Also when the scan runs before admission and quest credit is NULL.
+        const unread = await scanApp([], { balance: 0.1, nullQuest: true });
+        const late = await unread.scan(["hello"], "privacy", "generate");
+        expect(late.status).toBe(200);
+        expect(await late.json()).toMatchObject({ amount: 0.0999 });
     });
 
     it("charges a policy the caller and publisher both select once", async () => {
@@ -503,7 +522,11 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
             usage: { sensitiveInformationPolicyUnits: 1 },
         };
         const { scan } = await scanApp([], { keyBudget: 0.0001 });
-        expect((await scan(["hello"], "privacy", "attempt")).status).toBe(402);
+        const refused = await scan(["hello"], "privacy", "attempt");
+        expect(refused.status).toBe(402);
+        expect(JSON.stringify(await refused.json())).toContain(
+            "This key has no budget left.",
+        );
     });
 
     it("lets quest credit pay the scan when a listed model accepts it", async () => {
