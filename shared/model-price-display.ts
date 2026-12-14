@@ -38,9 +38,7 @@ export function hasFreePricing(model: CatalogPricing): boolean {
     return (
         hasFreeGeneration(model) &&
         !model.capabilities?.includes("pollinations_models") &&
-        !model.pricing_adjustments?.some(
-            ({ kind, price }) => kind === "safety" && Number(price) > 0,
-        )
+        !model.pricing_adjustments?.some(({ price }) => Number(price) > 0)
     );
 }
 

@@ -34,7 +34,6 @@ const policies = [
     },
 ] as const;
 type Policy = (typeof policies)[number]["id"];
-export type ScanUnits = Partial<Record<Policy, number | undefined>>;
 
 type Listing = {
     communityEndpoint?: {
@@ -55,7 +54,7 @@ export function publisherSafetyFeatures(
 export function pricePublisherScan(
     features: readonly SafetyFeature[],
     characters: number,
-    usage?: ScanUnits,
+    usage?: Partial<Record<Policy, number>>,
 ) {
     const limit = Math.ceil(
         Math.min(characters, SAFETY_MAX_TEXT_CHARS) / CHARACTERS_PER_UNIT,

@@ -36,6 +36,7 @@ import {
     finishPublisherScan,
     reservePublisherScan,
 } from "../utils/publisher-scan-billing.ts";
+import type { WalletHold } from "../utils/wallet-hold.ts";
 import { getRequiredSafetyFeatures } from "./model.ts";
 
 type SafetyContext = Context<Env>;
@@ -161,12 +162,9 @@ async function checkSafetyTexts(
         publisherFeatures,
         scannedCharacters,
     ).price;
-    let reservation: ReturnType<typeof reservePublisherScan> | undefined;
-    function beforePaidScan() {
-        if (maximum && !reservation) {
-            reservation = reservePublisherScan(c, maximum);
-        }
-        return reservation;
+    let hold: WalletHold | undefined;
+    async function beforePaidScan() {
+        if (maximum) hold ??= await reservePublisherScan(c, maximum);
     }
     function scanBedrock(input: string[], config: BedrockGuardrailEnv) {
         recordBedrockInput(input);
@@ -214,7 +212,6 @@ async function checkSafetyTexts(
             ]);
         }
     } catch (error) {
-        const hold = await reservation?.catch(() => undefined);
         if (hold) await finishPublisherScan(c, hold);
         if (error instanceof HTTPException) throw error;
         c.get("log").error("Bedrock guardrail failed: {error}", {
@@ -300,7 +297,6 @@ async function checkSafetyTexts(
     });
 
     if (maximum) {
-        const hold = await reservation;
         if (hold) {
             const content = response?.usage?.contentPolicyUnits;
             // In legacy mode Shield shares the content filter. Bill this policy once.

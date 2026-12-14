@@ -214,10 +214,9 @@ type AudioContext = Context<Env>;
 async function withAudioFallback(
     c: AudioContext,
     attempt: (candidate: FallbackCandidate) => Promise<Response>,
-    model = c.var.model,
 ): Promise<Response> {
     return withModelFallbackResponse(
-        model,
+        c.var.model,
         attempt,
         c.var.track?.attempts,
         (candidate) => requireModelAttemptAccess(c, candidate),

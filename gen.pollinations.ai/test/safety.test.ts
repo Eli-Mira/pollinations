@@ -14,8 +14,10 @@ import { pricePublisherScan } from "@shared/registry/safety-pricing.ts";
 import type { CreateChatCompletionRequest } from "@shared/schemas/openai.ts";
 import {
     parseSafeFeatures,
+    SAFETY_FEATURES,
     SAFETY_HEADER_NAME,
     SafeSchema,
+    type SafetyFeature,
 } from "@shared/schemas/safety.ts";
 import { encryptSecret } from "@shared/secret-encryption.ts";
 import { createTestUser } from "@shared/test/fixtures/index.ts";
@@ -193,9 +195,7 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
 
     // A community model whose publisher requires `features`, called by a funded payer.
     async function publisherScanApp(
-        features: NonNullable<
-            ModelVariables["model"]["definition"]["requiredSafetyFeatures"]
-        >,
+        features: SafetyFeature[],
         bindings: Partial<CloudflareBindings> = {},
     ) {
         const payer = await createTestUser({ packBalance: 1 });
@@ -334,13 +334,7 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
     });
 
     it("caps each selected policy at the published price and omits unused policies", () => {
-        const all = [
-            "privacy",
-            "secrets",
-            "sexual",
-            "violence",
-            "shield",
-        ] as const;
+        const all = SAFETY_FEATURES;
         expect(pricePublisherScan(all, 1_001).price).toBe(0.0008);
         expect(pricePublisherScan(all, 100_000).price).toBe(0.02);
         expect(pricePublisherScan([], 1000, { content: 3 }).price).toBe(0);
