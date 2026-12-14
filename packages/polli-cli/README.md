@@ -153,7 +153,7 @@ polli agents delete <id>
 }
 ```
 
-For a community model, use `polli my-models update <id> --required-safety privacy,secrets` to select prompt checks or `--required-safety none` to clear them. For an agent, set `requiredSafetyFeatures` in the JSON passed to `--config`. Once scan billing rolls out, the usual request payer covers publisher-selected scans at the catalog rate.
+For a community model, use `polli my-models update <id> --required-safety privacy,secrets` to select prompt checks or `--required-safety none` to clear them. For an agent, set `requiredSafetyFeatures` in the JSON passed to `--config`. The usual request payer covers publisher-selected scans at the rates on the Safety tab of the model list.
 
 Creating an agent also creates its callable model listing. See [Publish an Agent](https://github.com/pollinations/pollinations/blob/main/BUILD_YOUR_OWN_AGENT.md) for visibility, billing, and lifecycle details.
 

@@ -243,7 +243,7 @@ Test before creating. The probe reports the pricing mode it detected and the inp
 
 Two billing modes: `--image-pricing request` charges `--completion-image-price` per generated image, while `--image-pricing tokens` bills returned token usage per 1M through `--prompt-text-price`, `--prompt-image-price`, and `--completion-image-price`.
 
-Owner-set generation prices apply to public models. Private models are owner-only with $0 generation. Once scan billing rolls out, the usual request payer covers publisher-selected prompt checks on private and public listings at the catalog rate, including blocked scans. Fully reused checks cost $0.
+Owner-set generation prices apply to public models. Private models are owner-only with $0 generation. The usual request payer covers publisher-selected prompt checks on private and public listings at the rates on the Safety tab of the model list, including blocked scans. Fully reused checks cost $0.
 
 `--modality` is fixed at creation — `update` cannot change it.
 
