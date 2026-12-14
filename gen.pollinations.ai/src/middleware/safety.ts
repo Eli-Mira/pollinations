@@ -296,39 +296,31 @@ async function checkSafetyTexts(
         }),
     });
 
-    if (maximum) {
-        if (hold) {
-            const content = response?.usage?.contentPolicyUnits;
-            // In legacy mode Shield shares the content filter. Bill this policy once.
-            const legacyShieldUnits =
-                !inlineShield &&
-                !publisherFeatures.some(
-                    (feature) => feature === "sexual" || feature === "violence",
-                )
-                    ? content
-                    : 0;
-            const receipt = pricePublisherScan(
-                publisherFeatures,
-                scannedCharacters,
-                {
-                    sensitive: sensitiveInformationPolicyUnits,
-                    content,
-                    attack:
-                        shield?.promptAttackPolicyUnits ?? legacyShieldUnits,
-                    misconduct:
-                        shield?.inlineContentPolicyUnits ?? legacyShieldUnits,
-                },
-            );
-            await finishPublisherScan(
-                c,
-                hold,
-                receipt,
-                blockedFeatures.size > 0,
-            );
-        }
-        // A replay still enforces every check. The original request paid the scan.
-        c.set("publisherScanSettled", true);
+    if (hold) {
+        const content = response?.usage?.contentPolicyUnits;
+        // In legacy mode Shield shares the content filter. Bill this policy once.
+        const legacyShieldUnits =
+            !inlineShield &&
+            !publisherFeatures.some(
+                (feature) => feature === "sexual" || feature === "violence",
+            )
+                ? content
+                : 0;
+        const receipt = pricePublisherScan(
+            publisherFeatures,
+            scannedCharacters,
+            {
+                sensitive: sensitiveInformationPolicyUnits,
+                content,
+                attack: shield?.promptAttackPolicyUnits ?? legacyShieldUnits,
+                misconduct:
+                    shield?.inlineContentPolicyUnits ?? legacyShieldUnits,
+            },
+        );
+        await finishPublisherScan(c, hold, receipt, blockedFeatures.size > 0);
     }
+    // A replay still enforces every check. The original request paid the scan.
+    if (maximum) c.set("publisherScanSettled", true);
 
     if (!shield && !redaction && response?.action !== "GUARDRAIL_INTERVENED")
         return texts;

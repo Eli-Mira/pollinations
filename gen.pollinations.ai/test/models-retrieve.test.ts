@@ -293,13 +293,11 @@ test("OpenAI-compatible model listings expose required safety checks from primar
     ).toEqual([["secrets"]]);
 
     const catalog = await fetchWorker("/models?reliability=all");
-    expect(await catalog.json()).toEqual(
-        expect.arrayContaining([
-            expect.objectContaining({
-                name: id,
-                required_safety: ["privacy", "secrets"],
-            }),
-        ]),
+    expect(await catalog.json()).toContainEqual(
+        expect.objectContaining({
+            name: id,
+            required_safety: ["privacy", "secrets"],
+        }),
     );
 
     const listResponse = await fetchWorker("/v1/models?reliability=all");
@@ -315,11 +313,8 @@ test("OpenAI-compatible model listings expose required safety checks from primar
         `/v1/models/${encodeURIComponent(id)}`,
     );
     expect(detailResponse.status).toBe(200);
-    const detail = (await detailResponse.json()) as {
-        required_safety?: string[];
-    };
-    expect(detail.required_safety).toEqual(["privacy", "secrets"]);
-    expect(detail).toMatchObject({
+    expect(await detailResponse.json()).toMatchObject({
+        required_safety: ["privacy", "secrets"],
         pricing_adjustments: [
             {
                 name: "safety.sensitive.v1",
