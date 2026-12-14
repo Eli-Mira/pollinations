@@ -16,6 +16,8 @@ export interface MediaModel {
         unit: string;
     }[];
     flat_rate?: boolean;
+    // Prompt checks the model runs on every request, billed by prompt length.
+    required_safety?: string[];
     default_duration?: number;
     // Video and audio: the duration values the model accepts, which the API
     // rejects anything outside of.
@@ -100,6 +102,8 @@ export function estimateMediaCost(model: MediaModel, req: MediaRequest) {
             cost: unitRate,
         });
     }
+
+    if (model.required_safety?.length) unpriced.push("prompt safety checks");
 
     const total =
         unpriced.length || !lines.length
