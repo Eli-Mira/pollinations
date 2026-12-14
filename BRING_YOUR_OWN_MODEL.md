@@ -95,7 +95,7 @@ In **My listings**, edit your model and open **Prompt safety**. Choose the check
 | Filter violence, hate & insults (`violence`) | Blocks flagged prompts, which can include fictional violence. |
 | Block prompt attacks (`shield`) | Blocks detected attempts to override instructions and prompts flagged for misconduct. |
 
-The usual request payer covers the scan. For example, **Redact personal data** and **Block secrets** together cost $0.0001 per 1,000 checked characters, rounded up. At that rate a fresh 1,500-character scan costs $0.0002, even on a model with $0 generation. A blocked prompt incurs only the scan fee, and a completed scan stays charged if the generation then fails. A fully reused check costs $0. Checks required by a configured fallback also contribute to the displayed rate.
+The usual request payer covers the scan. For example, **Redact personal data** and **Block secrets** together cost $0.10 per million checked characters, billed per started 1,000 characters. At that rate a fresh 1,500-character scan costs $0.0002, even on a model with $0 generation. A blocked prompt incurs only the scan fee, and a completed scan stays charged if the generation then fails. A fully reused check costs $0. Checks required by a configured fallback also contribute to the displayed rate.
 
 ### Model names
 

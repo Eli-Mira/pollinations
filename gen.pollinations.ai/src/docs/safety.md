@@ -10,11 +10,11 @@ Models may require specific checks. Required checks are listed as `required_safe
 
 Checks are billed to the request’s usual payer at the same rates, whether `safe` enables them or the model’s publisher requires them, including when a scan blocks generation or the generation then fails. A text unit is up to 1,000 characters, rounded up across the scanned window.
 
-| Checks | Price per text unit |
+| Checks | Price per million characters checked |
 | --- | --- |
-| `privacy`, `secrets` (one charge for either or both) | $0.0001 |
-| `sexual`, `violence` (one charge for either or both) | $0.00015 |
-| `shield` | $0.00015 |
+| `privacy`, `secrets` (one charge for either or both) | $0.10 |
+| `sexual`, `violence` (one charge for either or both) | $0.15 |
+| `shield` | $0.15 |
 
 For an explicit list of models, one scan covers the checks of the listed models your key may use.
 

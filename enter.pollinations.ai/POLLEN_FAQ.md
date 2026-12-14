@@ -35,7 +35,7 @@ For a [GitHub contribution quest](https://github.com/pollinations/pollinations/b
 
 Pollinations is prepaid. Depending on the model, you might pay per token, image, or second. [Models](https://enter.pollinations.ai/models) shows rates in US dollars. [Activity](https://enter.pollinations.ai/activity) shows what you spent by model or API key.
 
-Prompt safety checks cost extra, at the same rates whether you turn them on with `safe` or a community publisher requires them, from $0.0001 per 1,000 checked characters. The **Safety** tab of the [model list](https://enter.pollinations.ai/models?category=safety) shows each check’s price, and models that always run checks carry a **Safety** chip. The usual request payer covers the scan even when it blocks generation. Fully reused checks cost $0.
+Prompt safety checks cost extra, at the same rates whether you turn them on with `safe` or a community publisher requires them, from $0.10 per million checked characters. The **Safety** tab of the [model list](https://enter.pollinations.ai/models?category=safety) shows each check’s price, and models that always run checks carry a **Safety** chip. The usual request payer covers the scan even when it blocks generation. Fully reused checks cost $0.
 
 Top-ups are one-time purchases with no subscription. Stripe Checkout shows the payment methods available to you. You can enable automatic top-ups in [Credits](https://enter.pollinations.ai/pollen) with a supported saved payment method.
 

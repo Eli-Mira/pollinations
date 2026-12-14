@@ -11,7 +11,7 @@ export const SafetyCheckList: FC = () => (
     <div className="flex flex-col gap-3">
         <p className="px-1 text-[13px] leading-snug text-theme-text-muted">
             Checks scan the prompt before generation. The request’s payer is
-            charged per 1,000 characters checked, even if a check blocks the
+            charged for the characters checked, even if a check blocks the
             request. A model with a <strong>Safety</strong> chip runs its checks
             at these rates.
         </p>
@@ -30,9 +30,11 @@ export const SafetyCheckList: FC = () => (
                     price={
                         <div className="grid w-full max-w-(--catalog-price-width) grid-cols-[minmax(0,1fr)_10ch] gap-x-1">
                             <span className="text-xs text-theme-text-muted">
-                                Per 1,000 characters
+                                Per million characters
                             </span>
-                            <LedgerPriceValue value={`$${price}`} />
+                            <LedgerPriceValue
+                                value={`$${(price * 1000).toFixed(2)}`}
+                            />
                             {sharedWith.length > 0 && (
                                 <p className="col-span-full mt-1 text-xs leading-snug text-theme-text-muted">
                                     One charge also covers{" "}
