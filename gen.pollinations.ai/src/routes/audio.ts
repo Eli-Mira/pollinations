@@ -4112,10 +4112,10 @@ async function generateAudioFromSpeechRequest(
     // Speech learns which text to scan from the candidate (dialogue has
     // separate turns). Settle any scan fee before reserving generation funds:
     // an unsized generation may set aside the account's entire balance.
-    let prepared: (() => Promise<Response>) | undefined;
+    let prepared!: () => Promise<Response>;
     return withModelFallbackResponse(
         eligibleModel,
-        async (candidate) => (prepared ?? (await prepareAttempt(candidate)))(),
+        () => prepared(),
         c.var.track?.attempts,
         (candidate) =>
             requireModelAttemptAccess(c, candidate, async () => {

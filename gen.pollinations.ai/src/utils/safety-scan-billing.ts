@@ -1,4 +1,5 @@
 import { payerBucketToMeter } from "@shared/billing/balance.ts";
+import { roundPollenLedgerAmount } from "@shared/billing/precision.ts";
 import {
     releaseWalletHold,
     settleWalletHold,
@@ -15,6 +16,7 @@ import { drizzle } from "drizzle-orm/d1";
 import type { Context } from "hono";
 import type { Env } from "@/env.ts";
 import { requestIdentity } from "@/middleware/track.ts";
+import { fallbackCandidates } from "../fallback.ts";
 import { keyReservationFailed } from "./refusals.ts";
 import { reserveFunds, type WalletHold } from "./wallet-hold.ts";
 
@@ -32,9 +34,15 @@ export async function reserveSafetyScan(c: Context<Env>, maximum: number) {
         if (!row || (row.left !== null && row.left < maximum))
             throw keyReservationFailed(c, maximum);
     }
+    // The scan runs before a caller's list picks a model: if quest credit can
+    // pay for any listed model, it can pay for the scan.
+    const candidates = fallbackCandidates(c.var.model);
+    const listed = c.var.model.requested.includes(",")
+        ? candidates
+        : candidates.slice(0, 1);
     return reserveFunds(
         c,
-        Boolean(c.var.model.definition.paidOnly),
+        listed.every((candidate) => candidate.definition?.paidOnly),
         maximum,
         undefined,
         false,
@@ -68,6 +76,25 @@ export async function finishSafetyScan(
         if (cappedKeyId) throw keyReservationFailed(c, receipt.price);
         throw new Error("Missing wallet hold for safety scan");
     }
+    // Generation holds are sized from balances read earlier in the request:
+    // at admission, and again for each model in a caller's list. Take the
+    // scan off each, or a balance under UNSIZED_HOLD pays the scan and then
+    // gets a 402.
+    const left = {
+        tierBalance: settled.tierBalance ?? 0,
+        packBalance: settled.packBalance ?? 0,
+    };
+    const admitted = c.var.balance?.balanceCheckResult?.balances;
+    const meter = `v1:meter:${settled.bucket}` as const;
+    if (admitted?.[meter] !== undefined)
+        admitted[meter] = left[`${settled.bucket}Balance`];
+    c.var.balance?.setBalance?.(userId, left);
+    if (auth.user?.tierBalance != null && auth.user.packBalance != null)
+        Object.assign(auth.user, left);
+    if (cappedKeyId && key?.pollenBalance != null)
+        key.pollenBalance = roundPollenLedgerAmount(
+            key.pollenBalance - receipt.price,
+        );
     const now = new Date();
     c.executionCtx.waitUntil(
         sendToTinybird(

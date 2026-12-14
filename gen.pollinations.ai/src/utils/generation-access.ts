@@ -206,10 +206,12 @@ export async function requireModelAttemptAccess(
             { resolved: candidate.id, definition: candidate.definition },
             true,
         );
-        await reserveApiKeyBudget(c.var, c.env);
     }
     await enforceModelRateLimit(c, candidate, callerList);
+    // A scan settles before the key budget or wallet sets money aside.
     if (beforeHold) await beforeHold();
+    if (candidate.definition && callerList)
+        await reserveApiKeyBudget(c.var, c.env);
     // A provider switch serves the same purchase. Its hold stays in place,
     // including the concurrency slot and the key budget already reserved.
     if (!callerList && c.var.walletHold) return;
@@ -253,6 +255,8 @@ async function reserveKeyBudgetForHold(
                   ),
               );
     try {
+        // A scan earlier in the request may have spent the rest of the budget.
+        if (keyLeft <= 0) throw keyReservationFailed(c, hold.amount);
         await reserveApiKeyBudget(c.var, c.env);
     } catch (error) {
         await releaseWalletHold(drizzle(c.env.DB), userId, hold.id);

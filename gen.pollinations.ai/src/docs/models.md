@@ -133,7 +133,8 @@ For registration, publishing, pricing, fallbacks, and health monitoring, see [Pu
 Models matching [`GET /models?free=true`](https://gen.pollinations.ai/models?free=true)
 require a **positive Quest or paid balance** that the API key can use.
 The filter excludes paid-only models, which require a positive paid balance
-even at zero price. Free requests do not reserve or deduct credit.
+even at zero price. Free requests do not reserve or deduct credit, except for
+safety checks enabled with `safe`.
 
 All zero-price models, including paid-only models, share two limits per account
 across all API keys. Agents are excluded because they can bill for delegated work.
