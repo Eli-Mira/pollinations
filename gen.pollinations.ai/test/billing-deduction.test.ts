@@ -90,7 +90,7 @@ describe("billing deduction", () => {
         expect(await getApiKeyBalance(key)).toBe(0);
         expect((await getUserBalance(db, userId)).tierBalance).toBe(0.9999);
     });
-        it("freezes previously earned quest credit at preflight and settlement, preserving paid usage and manual clears", async () => {
+    it("freezes previously earned quest credit at preflight and settlement, preserving paid usage and manual clears", async () => {
         const userId = await createUser({ tierBalance: 35.5, packBalance: 2 });
         // The flag is applied after the wallet was funded, as in the backfill.
         await db

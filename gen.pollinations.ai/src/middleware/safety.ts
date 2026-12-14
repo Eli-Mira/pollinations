@@ -264,6 +264,10 @@ async function checkSafetyTexts(
                   )
                   .digest("hex")
             : undefined;
+    const sensitiveInformationPolicyUnits = redaction
+        ? (response?.usage?.sensitiveInformationPolicyUnits ?? 0) +
+          (redaction.usage?.sensitiveInformationPolicyUnits ?? 0)
+        : response?.usage?.sensitiveInformationPolicyUnits;
 
     // The request logger's context can contain prompts from the request URL.
     console.info({
@@ -288,10 +292,7 @@ async function checkSafetyTexts(
                 : (response?.action ?? "NONE"),
         blockedFeatures: [...blockedFeatures],
         contentPolicyUnits: response?.usage?.contentPolicyUnits,
-        sensitiveInformationPolicyUnits: redaction
-            ? (response?.usage?.sensitiveInformationPolicyUnits ?? 0) +
-              (redaction.usage?.sensitiveInformationPolicyUnits ?? 0)
-            : response?.usage?.sensitiveInformationPolicyUnits,
+        sensitiveInformationPolicyUnits,
         ...(shield && {
             promptAttackPolicyUnits: shield.promptAttackPolicyUnits,
             inlineContentPolicyUnits: shield.inlineContentPolicyUnits,
@@ -314,8 +315,7 @@ async function checkSafetyTexts(
                 publisherFeatures,
                 scannedCharacters,
                 {
-                    sensitive: (redaction ?? response)?.usage
-                        ?.sensitiveInformationPolicyUnits,
+                    sensitive: sensitiveInformationPolicyUnits,
                     content,
                     attack:
                         shield?.promptAttackPolicyUnits ?? legacyShieldUnits,

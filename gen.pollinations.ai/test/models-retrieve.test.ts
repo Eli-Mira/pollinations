@@ -642,6 +642,7 @@ test("free=true lists only models that cannot cost credits", async () => {
             proxy("zero", {}),
             proxy("restricted", {}, true),
             proxy("priced", { promptTextPrice: 0.2 }),
+            { ...proxy("scanned", {}), requiredSafetyFeatures: ["privacy"] },
             {
                 id: agentId,
                 ownerUserId,
@@ -672,9 +673,15 @@ test("free=true lists only models that cannot cost credits", async () => {
 
     const free = await list("true");
     expect(ours(free)).toEqual([id("zero")]);
-    // The agent's own price is zero, but its generations bill the caller.
+    // The agent's own price is zero, but its generations bill the caller, and
+    // a publisher's prompt checks add a scan fee.
     const rest = await list("false");
-    expect(ours(rest)).toEqual([id("agent"), id("priced"), id("restricted")]);
+    expect(ours(rest)).toEqual([
+        id("agent"),
+        id("priced"),
+        id("restricted"),
+        id("scanned"),
+    ]);
     expect(rest.find((model) => model.name === id("restricted"))).toMatchObject(
         {
             paid_only: true,

@@ -8,7 +8,7 @@ For community models, enabled checks run before text is sent to the provider or 
 
 Models may require specific checks. Required checks are listed as `required_safety` in the model catalog and cannot be disabled by callers.
 
-Publisher-selected checks are billed to the request’s usual payer, including when a scan blocks generation. A text unit is up to 1,000 characters, rounded up across the scanned window. `pricing_adjustments` lists each policy rate. Privacy and secrets share a rate, as do sexual content and violence. Shield includes two policy rates. For an explicit list of models, combine distinct policy rates across the list.
+Publisher-selected checks are billed to the request’s usual payer, including when a scan blocks generation or the generation then fails. A text unit is up to 1,000 characters, rounded up across the scanned window. `pricing_adjustments` lists each policy rate. Privacy and secrets share a rate, as do sexual content and violence. Shield includes two policy rates. For an explicit list of models, combine distinct policy rates across the list.
 
 Each policy charge uses the provider’s reported paid units, capped at its published rate times the number of text units in the scanned window. A fully reused check costs zero. Internal retries do not raise the maximum. A blocked request incurs only the scan fee. Platform minimum checks have no separate fee. Caller-added checks do not add a publisher fee. For agents, model calls made during the run have their own usage and charges.
 

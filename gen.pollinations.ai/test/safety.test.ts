@@ -191,11 +191,15 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
         vi.unstubAllGlobals();
     });
 
-    it("charges the requesting wallet once for a blocked publisher scan and zero for fully reused checks", async () => {
+    // A community model whose publisher requires `features`, called by a funded payer.
+    async function publisherScanApp(
+        features: NonNullable<
+            ModelVariables["model"]["definition"]["requiredSafetyFeatures"]
+        >,
+        bindings: Partial<CloudflareBindings> = {},
+    ) {
         const payer = await createTestUser({ packBalance: 1 });
         const owner = await createTestUser({ packBalance: 1 });
-        const features = ["privacy", "secrets"] as const;
-        const db = drizzle(env.DB);
         const app = new Hono<Env>()
             .use("*", authFromSnapshot({ user: { id: payer, tier: "seed" } }))
             .use("*", async (c, next) => {
@@ -230,12 +234,33 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
                     ...env,
                     ...configuredEnv,
                     BEDROCK_SENSITIVE_MESSAGE_CACHE: "on",
+                    ...bindings,
                 } as CloudflareBindings,
                 ctx,
             );
             await waitOnExecutionContext(ctx);
             return r;
         };
+        return { payer, owner, scan };
+    }
+
+    const scanReceipts = () =>
+        fetchMock.mock.calls.flatMap(([input, init]) => {
+            if (
+                input !== env.TINYBIRD_INGEST_URL ||
+                typeof init?.body !== "string"
+            )
+                return [];
+            const receipt = JSON.parse(init.body);
+            return receipt.eventType === "safety.scan" ? [receipt] : [];
+        });
+
+    it("charges the requesting wallet once for a blocked publisher scan and zero for fully reused checks", async () => {
+        const { payer, owner, scan } = await publisherScanApp([
+            "privacy",
+            "secrets",
+        ]);
+        const db = drizzle(env.DB);
         guardrailResponse = {
             ...intervened({
                 sensitiveInformationPolicy: {
@@ -260,15 +285,7 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
         expect((await scan(conversation)).status).toBe(200);
         expect((await scan(conversation)).status).toBe(200);
         expect((await getUserBalance(db, payer)).packBalance).toBe(0.9998);
-        const receipts = fetchMock.mock.calls.flatMap(([input, init]) => {
-            if (
-                input !== env.TINYBIRD_INGEST_URL ||
-                typeof init?.body !== "string"
-            )
-                return [];
-            const receipt = JSON.parse(init.body);
-            return receipt.eventType === "safety.scan" ? [receipt] : [];
-        });
+        const receipts = scanReceipts();
         expect(receipts).toHaveLength(2);
         for (const receipt of receipts) {
             expect(receipt.devPrice).toBe(receipt.totalPrice);
@@ -292,6 +309,28 @@ describe("applySafetyToInput text", { timeout: 30000 }, () => {
             .first<number>("n");
         expect(holds).toBe(0);
         expect((await getUserBalance(db, owner)).packBalance).toBe(1);
+    });
+
+    it("records sensitive units from both guardrail calls when redaction runs separately", async () => {
+        const { scan } = await publisherScanApp(["privacy", "sexual"], {
+            BEDROCK_SHIELD_INLINE: "on",
+        });
+        guardrailResponse = {
+            action: "NONE",
+            usage: {
+                sensitiveInformationPolicyUnits: 1,
+                contentPolicyUnits: 1,
+            },
+        };
+        expect((await scan(["hello"])).status).toBe(200);
+        expect(scanReceipts()).toMatchObject([
+            {
+                adjustmentUnits: {
+                    "safety.sensitive.v1": 2,
+                    "safety.content.v1": 1,
+                },
+            },
+        ]);
     });
 
     it("caps each selected policy at the published price and omits unused policies", () => {

@@ -75,9 +75,13 @@ export async function updateHiddenCommunityModels(
 }
 
 // Every request must be free. Agents are excluded: their own price is zero,
-// but the generations they delegate are billed to the caller.
+// but the generations they delegate are billed to the caller. A publisher's
+// prompt checks add a scan fee.
 const isFreeEntry = ({ definition, info }: GenerationModelEntry) =>
-    isFreeModel(definition) && !info.paid_only && !info.agent;
+    isFreeModel(definition) &&
+    !info.paid_only &&
+    !info.agent &&
+    !info.pricing_adjustments?.some(({ price }) => Number(price) > 0);
 
 // A missing feed must not turn discovery into a 502 or label a model
 // healthy; an empty row set makes every lookup resolve to "unknown".
